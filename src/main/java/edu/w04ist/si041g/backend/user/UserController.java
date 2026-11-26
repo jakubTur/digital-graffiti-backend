@@ -1,8 +1,9 @@
 package edu.w04ist.si041g.backend.user;
 
-import edu.w04ist.si041g.backend.auth.verification.AuthVerificationService;
 import edu.w04ist.si041g.backend.common.image.dto.PhotoResponseBody;
 import edu.w04ist.si041g.backend.notification.NotificationStoreService;
+import edu.w04ist.si041g.backend.report.ReportService;
+import edu.w04ist.si041g.backend.report.dto.ReportedUserResponse;
 import edu.w04ist.si041g.backend.storage.SupabaseStorageService;
 import edu.w04ist.si041g.backend.user.dto.FirebaseToken;
 import edu.w04ist.si041g.backend.user.dto.UserRequestBody;
@@ -28,11 +29,19 @@ public class UserController {
     private final JdbcTemplate jdbc;
     private final SupabaseStorageService storage;
     private final NotificationStoreService notificationStoreService;
-    public UserController(UserService userService, JdbcTemplate jdbc, SupabaseStorageService storage, NotificationStoreService notificationStoreService) {
+    private final ReportService reportService;
+    public UserController(
+            UserService userService,
+            JdbcTemplate jdbc,
+            SupabaseStorageService storage,
+            NotificationStoreService notificationStoreService,
+            ReportService reportService)
+    {
         this.userService = userService;
         this.jdbc = jdbc;
         this.storage = storage;
         this.notificationStoreService = notificationStoreService;
+        this.reportService = reportService;
     }
 
     @PostMapping("/register")
@@ -159,6 +168,17 @@ public class UserController {
     public ResponseEntity<Void> deleteNotification(@PathVariable String notificationId, Authentication authentication) {
         notificationStoreService.deleteNotification(Long.valueOf(authentication.getName()), notificationId);
         return ResponseEntity.noContent().build();
+    }
+    @PostMapping("/report/{userNickname}")
+    public ResponseEntity<Void> reportUser(@PathVariable String userNickname, @RequestParam("reason") String reason, Authentication authentication) {
+        Long userId = Long.valueOf(authentication.getName());
+        reportService.createReport(userId, userNickname, reason);
+        return ResponseEntity.ok().build();
+    }
+    @GetMapping("/admin/reports")
+    public ResponseEntity<List<ReportedUserResponse>> getReportedUsers(){
+        List<ReportedUserResponse> reportedUsers = reportService.getReported();
+        return ResponseEntity.ok(reportedUsers);
     }
 
     private UserResponseBody toUserResponseBody(User user) {
