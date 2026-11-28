@@ -5,6 +5,7 @@ import edu.w04ist.si041g.backend.relation.dto.RelationRequest;
 import edu.w04ist.si041g.backend.user.User;
 import edu.w04ist.si041g.backend.user.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -59,11 +60,15 @@ public class RelationService {
         relationRepository.delete(relation);
     }
 
-    public Relation updateRelation(RelationNicknameRequest request) {
+    public Relation updateRelation(RelationNicknameRequest request, Authentication authentication) {
         Relation relation = relationRepository.findByInviterAndInviteeNicknames(request.getSenderNickname(), request.getReceiverNickname())
                 .orElseThrow(() -> new RuntimeException("Relation not found"));
         if (request.getType().toLowerCase().equals("accepted") && relation.getStatus() != RelationStatus.pending) {
             throw new RuntimeException("Cannot accept a relation that is not pending");
+        }
+        if (!Long.valueOf(authentication.getName()).equals(relation.getSender().getId()) &&
+                !Long.valueOf(authentication.getName()).equals(relation.getReceiver().getId())) {
+            throw new RuntimeException("You are not the sender or receiver of this relation");
         }
         relation.setBlocked(request.getType().equals("block"));
         relation.setStatus(RelationStatus.valueOf(request.getType().toLowerCase()));
