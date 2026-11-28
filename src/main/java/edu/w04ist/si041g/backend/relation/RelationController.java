@@ -74,7 +74,7 @@ public class RelationController {
 
     @PutMapping
     public ResponseEntity<Relation> updateRelation(@RequestBody RelationNicknameRequest request, Authentication authentication) {
-        Relation updatedRelation = relationService.updateRelation(request);
+        Relation updatedRelation = relationService.updateRelation(request, authentication);
         if (!Long.valueOf(authentication.getName()).equals(updatedRelation.getSender().getId()) &&
         !Long.valueOf(authentication.getName()).equals(updatedRelation.getReceiver().getId())) {
             return ResponseEntity.status(403).build();
