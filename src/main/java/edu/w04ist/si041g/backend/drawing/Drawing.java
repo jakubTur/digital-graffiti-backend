@@ -15,7 +15,7 @@ import java.time.Instant;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Table(name = "drawings_new_tmp_final")
+@Table(name = "drawings")
 public class Drawing {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

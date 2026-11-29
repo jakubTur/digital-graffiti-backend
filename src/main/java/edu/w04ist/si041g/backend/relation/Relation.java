@@ -12,7 +12,7 @@ import java.time.Instant;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "user_relations_new")
+@Table(name = "user_relations")
 @Builder
 public class Relation {
     @Id
