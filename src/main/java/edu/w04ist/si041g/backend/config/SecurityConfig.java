@@ -48,6 +48,7 @@ public class SecurityConfig {
                         ).hasRole("ADMIN")
                         .requestMatchers("/api/posts/**", "/api/users/**", "/api/relations/**", "/api/notifications/**", "/api/credentials/**")
                         .hasAnyRole("USER", "ADMIN")
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers(
                                 "/auth/login",
                                 "/auth/refresh",
@@ -55,6 +56,9 @@ public class SecurityConfig {
                                 "/auth/verify-email",
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**",
+                                "/admin.html",
+                                "/admin.css",
+                                "/admin.js",
                                 "/actuator/health"
                         ).permitAll().anyRequest().authenticated()
                 )
