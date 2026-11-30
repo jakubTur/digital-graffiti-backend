@@ -28,10 +28,10 @@ public class RelationService {
         Relation newRelation = new Relation();
         newRelation.setSender(userRepository.findById(relation.getSenderId()).orElseThrow(() -> new RuntimeException("Sender user not found")));
         newRelation.setReceiver(userRepository.findById(relation.getReceiverId()).orElseThrow(() -> new RuntimeException("Receiver user not found")));
-        newRelation.setStatus(relation.getType().equals("block") ? RelationStatus.blocked : RelationStatus.pending);
+        newRelation.setStatus(relation.getType().equals("blocked") ? RelationStatus.blocked : RelationStatus.pending);
         newRelation.setCreatedAt(Instant.now());
         newRelation.setUpdatedAt(Instant.now());
-        newRelation.setBlocked(relation.getType().equals("block"));
+        newRelation.setBlocked(relation.getType().equals("blocked"));
         return relationRepository.save(newRelation);
     }
 
@@ -39,10 +39,10 @@ public class RelationService {
         Relation newRelation = new Relation();
         newRelation.setSender(userRepository.findByNickname(relation.getSenderNickname()).orElseThrow(() -> new RuntimeException("Sender user not found")));
         newRelation.setReceiver(userRepository.findByNickname(relation.getReceiverNickname()).orElseThrow(() -> new RuntimeException("Receiver user not found")));
-        newRelation.setStatus(relation.getType().equals("block") ? RelationStatus.blocked : RelationStatus.pending);
+        newRelation.setStatus(relation.getType().equals("blocked") ? RelationStatus.blocked : RelationStatus.pending);
         newRelation.setCreatedAt(Instant.now());
         newRelation.setUpdatedAt(Instant.now());
-        newRelation.setBlocked(relation.getType().equals("block"));
+        newRelation.setBlocked(relation.getType().equals("blocked"));
         return relationRepository.save(newRelation);
     }
 
@@ -70,7 +70,7 @@ public class RelationService {
                 !Long.valueOf(authentication.getName()).equals(relation.getReceiver().getId())) {
             throw new RuntimeException("You are not the sender or receiver of this relation");
         }
-        relation.setBlocked(request.getType().equals("block"));
+        relation.setBlocked(request.getType().equals("blocked"));
         relation.setStatus(RelationStatus.valueOf(request.getType().toLowerCase()));
         relation.setReceiver(userRepository.findByNickname(request.getReceiverNickname()).orElseThrow(() -> new RuntimeException("Receiver user not found")));
         relation.setSender(userRepository.findByNickname(request.getSenderNickname()).orElseThrow(() -> new RuntimeException("Sender user not found")));
