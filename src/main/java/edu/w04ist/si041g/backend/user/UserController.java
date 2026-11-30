@@ -180,6 +180,11 @@ public class UserController {
         List<ReportedUserResponse> reportedUsers = reportService.getReported();
         return ResponseEntity.ok(reportedUsers);
     }
+    @PostMapping("/admin/{id}/deactivate")
+    public ResponseEntity<Void> deactivateUser(@PathVariable Long id) {
+        userService.deactivateUser(id);
+        return ResponseEntity.noContent().build();
+    }
 
     private UserResponseBody toUserResponseBody(User user) {
         String imageUrl = user.getProfilePicturePath() == null

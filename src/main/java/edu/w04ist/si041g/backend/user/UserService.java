@@ -36,6 +36,12 @@ public class UserService {
         publisher.publishEvent(new UserRegisterEvent(savedUser.getId(), savedUser.getEmail()));
         return savedUser;
     }
+    @Transactional
+    public void deactivateUser(Long id) {
+        User user = getUserById(id);
+        user.setActive(false);
+        userRepository.save(user);
+    }
     public void updateFireToken(Long userId, String fireToken) {
         User existingUser = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));

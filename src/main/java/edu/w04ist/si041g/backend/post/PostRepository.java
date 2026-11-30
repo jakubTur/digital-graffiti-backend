@@ -41,4 +41,5 @@ public interface PostRepository extends JpaRepository<Post,Long> {
             @Param("radiusMeters") double radiusMeters
     );
     List<Post> findAllByUserId_Nickname(String nickname);
+    List<Post> findAllByUserId_IdOrderByPostedAtDesc(Long userId);
 }
