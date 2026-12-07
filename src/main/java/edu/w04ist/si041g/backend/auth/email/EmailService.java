@@ -63,13 +63,13 @@ public class EmailService {
                     StandardCharsets.UTF_8.name()
             );
 
-            helper.setFrom(fromEmail);
+            helper.setFrom(fromEmail, "DigitalGraffiti");
             helper.setTo(toEmail);
             helper.setSubject("New Password");
             helper.setText("Your password was changed to: " + password);
 
             mailSender.send(message);
-        } catch (MessagingException | MailException exception) {
+        } catch (UnsupportedEncodingException | MessagingException | MailException exception) {
             throw new IllegalStateException(
                     "Unable to send password reset email to " + toEmail,
                     exception
