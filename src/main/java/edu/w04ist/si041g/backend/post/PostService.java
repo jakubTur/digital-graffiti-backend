@@ -28,7 +28,17 @@ public class PostService {
         post.setUserId(userRepository.findById(postRequestBody.getUserId()).orElseThrow(() -> new RuntimeException("User not found")));
         post.setLocation(geom.createPoint(new Coordinate(postRequestBody.getLongitude(), postRequestBody.getLatitude())));
         post.setPostedAt(Instant.now());
+        post.setActive(true);
         return postRepository.save(post);
+    }
+
+    public Post getPostById(Long id) {
+        return postRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Post not found"));
+    }
+
+    public List<Post> getPostsByNickname(String nickname) {
+        return postRepository.findAllByUserId_Nickname(nickname);
     }
 
     public List<Post> getAllPosts() {
@@ -36,7 +46,9 @@ public class PostService {
     }
 
     public void deletePost(Long id) {
-        postRepository.deleteById(id);
+        Post post = getPostById(id);
+        post.setActive(false);
+        postRepository.save(post);
     }
 
 

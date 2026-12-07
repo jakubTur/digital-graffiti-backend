@@ -1,7 +1,11 @@
 package edu.w04ist.si041g.backend.user;
 
 import edu.w04ist.si041g.backend.common.image.dto.PhotoResponseBody;
+import edu.w04ist.si041g.backend.notification.NotificationStoreService;
+import edu.w04ist.si041g.backend.report.ReportService;
+import edu.w04ist.si041g.backend.report.dto.ReportedUserResponse;
 import edu.w04ist.si041g.backend.storage.SupabaseStorageService;
+import edu.w04ist.si041g.backend.user.dto.FirebaseToken;
 import edu.w04ist.si041g.backend.user.dto.UserRequestBody;
 import edu.w04ist.si041g.backend.user.dto.UserResponseBody;
 import edu.w04ist.si041g.backend.user.dto.UserUpdateBody;
@@ -24,11 +28,20 @@ public class UserController {
     private final UserService userService;
     private final JdbcTemplate jdbc;
     private final SupabaseStorageService storage;
-
-    public UserController(UserService userService, JdbcTemplate jdbc, SupabaseStorageService storage) {
+    private final NotificationStoreService notificationStoreService;
+    private final ReportService reportService;
+    public UserController(
+            UserService userService,
+            JdbcTemplate jdbc,
+            SupabaseStorageService storage,
+            NotificationStoreService notificationStoreService,
+            ReportService reportService)
+    {
         this.userService = userService;
         this.jdbc = jdbc;
         this.storage = storage;
+        this.notificationStoreService = notificationStoreService;
+        this.reportService = reportService;
     }
 
     @PostMapping("/register")
@@ -44,19 +57,30 @@ public class UserController {
     }
 
     @PutMapping("/update/{id}")
-    public ResponseEntity<User> updateUser(@RequestBody UserUpdateBody user, @PathVariable Long id) {
+    public ResponseEntity<User> updateUser(@RequestBody UserUpdateBody user, @PathVariable Long id, Authentication authentication) {
+        if (!Long.valueOf(authentication.getName()).equals(id)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only update your own account");
+        }
         User updatedUser = userService.updateUser(user, id);
         return ResponseEntity.ok(updatedUser);
     }
 
     @DeleteMapping("/delete/{id}")
-    public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteUser(@PathVariable Long id, Authentication authentication) {
+        if (!Long.valueOf(authentication.getName()).equals(id)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only delete your own account");
+        }
         userService.deleteUser(id);
         return ResponseEntity.ok().build();
     }
     @GetMapping("/{id}")
     public ResponseEntity<UserResponseBody> getUser(@PathVariable Long id) {
         User user = userService.getUserById(id);
+        return ResponseEntity.ok(toUserResponseBody(user));
+    }
+    @GetMapping("/nickname/{nickname}")
+    public ResponseEntity<UserResponseBody> getUserByNickname(@PathVariable String nickname) {
+        User user = userService.getUserByNickname(nickname);
         return ResponseEntity.ok(toUserResponseBody(user));
     }
 
@@ -67,6 +91,12 @@ public class UserController {
                 .map(this::toUserResponseBody)
                 .toList();
         return ResponseEntity.ok(responseBodies);
+    }
+    @PostMapping("/fire")
+    public ResponseEntity<Void> updateToken(Authentication authentication, @RequestBody FirebaseToken token) {
+        Long userId = Long.valueOf(authentication.getName());
+        userService.updateFireToken(userId, token.getToken());
+        return ResponseEntity.ok().build();
     }
 
     @PostMapping(
@@ -84,6 +114,12 @@ public class UserController {
                     HttpStatus.UNAUTHORIZED
             );
         }
+        if (!Long.valueOf(authentication.getName()).equals(userId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "You can only upload your own profile picture"
+            );
+        }
 
         User user = userService.getUserById(userId);
 
@@ -98,10 +134,7 @@ public class UserController {
         }
 
         if (user.getProfilePicturePath() != null) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Profile picture is already present"
-            );
+            storage.delete(user.getProfilePicturePath());
         }
 
         String path = storage.upload("profiles", userId, file);
@@ -111,7 +144,6 @@ public class UserController {
                     UPDATE public.users
                     SET profile_image_path = ?
                     WHERE id = ?
-                      AND profile_image_path IS NULL
                     """, path, currentUserId);
 
             if (updated != 1) {
@@ -130,6 +162,28 @@ public class UserController {
         }
 
         return new PhotoResponseBody(path);
+    }
+
+    @DeleteMapping("/{notificationId}")
+    public ResponseEntity<Void> deleteNotification(@PathVariable String notificationId, Authentication authentication) {
+        notificationStoreService.deleteNotification(Long.valueOf(authentication.getName()), notificationId);
+        return ResponseEntity.noContent().build();
+    }
+    @PostMapping("/report/{userNickname}")
+    public ResponseEntity<Void> reportUser(@PathVariable String userNickname, @RequestParam("reason") String reason, Authentication authentication) {
+        Long userId = Long.valueOf(authentication.getName());
+        reportService.createReport(userId, userNickname, reason);
+        return ResponseEntity.ok().build();
+    }
+    @GetMapping("/admin/reports")
+    public ResponseEntity<List<ReportedUserResponse>> getReportedUsers(){
+        List<ReportedUserResponse> reportedUsers = reportService.getReported();
+        return ResponseEntity.ok(reportedUsers);
+    }
+    @PostMapping("/admin/{id}/deactivate")
+    public ResponseEntity<Void> deactivateUser(@PathVariable Long id) {
+        userService.deactivateUser(id);
+        return ResponseEntity.noContent().build();
     }
 
     private UserResponseBody toUserResponseBody(User user) {

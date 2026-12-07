@@ -11,11 +11,10 @@ import java.util.List;
 public interface PostRepository extends JpaRepository<Post,Long> {
 
     void deleteAllByUserId_Id(Long userId);
-
-
+    List<Post> findAllByUserId_IdAndActive(Long userId, boolean active);
     @Query(value = """
         SELECT p.*
-        FROM public.posts_new_tmp p
+        FROM public.posts p
         WHERE extensions.ST_DWithin(
             p.location,
             CAST(
@@ -41,5 +40,6 @@ public interface PostRepository extends JpaRepository<Post,Long> {
             @Param("longitude") double longitude,
             @Param("radiusMeters") double radiusMeters
     );
-
+    List<Post> findAllByUserId_Nickname(String nickname);
+    List<Post> findAllByUserId_IdOrderByPostedAtDesc(Long userId);
 }
